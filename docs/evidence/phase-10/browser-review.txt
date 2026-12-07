@@ -1,0 +1,18 @@
+PASS - activation: admin registers a patient, link shown once, patient activates and signs in, link is one-time
+PASS - error states: unauthenticated redirect, failed sign-in message, wrong-role redirect
+INFO - ADMIN: 11 pages visited
+PASS - ADMIN portal: every page renders (desktop)
+INFO - ADMIN-mobile: 11 pages visited
+PASS - ADMIN portal: every page renders without horizontal overflow, menu works (mobile)
+INFO - DOCTOR: 6 pages visited
+PASS - DOCTOR portal: every page renders (desktop)
+INFO - DOCTOR-mobile: 6 pages visited
+PASS - DOCTOR portal: every page renders without horizontal overflow, menu works (mobile)
+INFO - PATIENT: 11 pages visited
+PASS - PATIENT portal: every page renders (desktop)
+INFO - PATIENT-mobile: 11 pages visited
+PASS - PATIENT portal: every page renders without horizontal overflow, menu works (mobile)
+console errors: 2 | unexpected: none
+server errors (5xx): none
+accessibility issues: 0
+mobile overflow: none

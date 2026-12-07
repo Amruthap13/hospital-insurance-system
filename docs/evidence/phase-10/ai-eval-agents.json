@@ -1,0 +1,171 @@
+{
+  "generated_at": "2026-12-05T17:05:30.254693+00:00",
+  "sections": [
+    "agents"
+  ],
+  "models": {
+    "chat": "qwen2.5:7b",
+    "embedding": "nomic-embed-text",
+    "ocr": "Tesseract (pytesseract)",
+    "classification": "rule-based keywords",
+    "extraction": "rule-based regular expressions"
+  },
+  "agents": {
+    "workflow_route_accuracy": 1.0,
+    "workflow_routes": [
+      {
+        "state": "no documents uploaded",
+        "expected_route": "await_patient",
+        "route": "await_patient",
+        "correct": true,
+        "missing_documents": [
+          "IDENTITY_PROOF",
+          "HOSPITAL_BILL"
+        ],
+        "insurer_requests": 0
+      },
+      {
+        "state": "documents processed, awaiting verification",
+        "expected_route": "await_human_review",
+        "route": "await_human_review",
+        "correct": true,
+        "missing_documents": [],
+        "insurer_requests": 0
+      },
+      {
+        "state": "verified and under review",
+        "expected_route": "run_eligibility",
+        "route": "run_eligibility",
+        "correct": true,
+        "missing_documents": [],
+        "insurer_requests": 0
+      },
+      {
+        "state": "insurer approved",
+        "expected_route": "closed",
+        "route": "closed",
+        "correct": true,
+        "missing_documents": [],
+        "insurer_requests": 0
+      },
+      {
+        "state": "insurer requested information",
+        "expected_route": "await_patient",
+        "route": "await_patient",
+        "correct": true,
+        "missing_documents": [
+          "HOSPITAL_BILL"
+        ],
+        "insurer_requests": 1
+      },
+      {
+        "state": "insurer manual review",
+        "expected_route": "await_insurer",
+        "route": "await_insurer",
+        "correct": true,
+        "missing_documents": [],
+        "insurer_requests": 0
+      },
+      {
+        "state": "insurer rejected",
+        "expected_route": "closed",
+        "route": "closed",
+        "correct": true,
+        "missing_documents": [],
+        "insurer_requests": 0
+      }
+    ],
+    "patient_grounding_rate": 1.0,
+    "patient_contradictions": 0,
+    "patient_answers": [
+      {
+        "state": "no documents uploaded",
+        "question": "Which documents do I still need to upload?",
+        "intent": "MISSING_DOCUMENTS",
+        "expected_facts": [
+          "IDENTITY_PROOF",
+          "HOSPITAL_BILL"
+        ],
+        "facts_present": true,
+        "contradiction": [],
+        "answer": "Your policy requires: IDENTITY_PROOF (mandatory, not yet received); HOSPITAL_BILL (mandatory, not yet received). Still missing mandatory documents: IDENTITY_PROOF, HOSPITAL_BILL. Next step: upload each missing document on the Documents page of the patient portal against this application.",
+        "sources": 0
+      },
+      {
+        "state": "no documents uploaded",
+        "question": "Does my policy cover ICU care?",
+        "intent": "POLICY",
+        "expected_facts": [
+          "icu"
+        ],
+        "facts_present": true,
+        "contradiction": [],
+        "answer": "Yes, your policy covers ICU care. According to the provided policy document [SOURCE 1], ICU care is listed under the benefits covered by the Evaluation Gold Inpatient Scheme F7CB8 (SGOL-F7CB8).",
+        "sources": 1
+      },
+      {
+        "state": "documents processed, awaiting verification",
+        "question": "Have my documents been verified?",
+        "intent": "DOCUMENT_STATUS",
+        "expected_facts": [
+          "waiting"
+        ],
+        "facts_present": true,
+        "contradiction": [],
+        "answer": "Your documents: identity_proof.pdf (IDENTITY_PROOF): processed - Automated reading finished; it is waiting for verification by hospital staff. | hospital_bill.pdf (HOSPITAL_BILL): processed - Automated reading finished; it is waiting for verification by hospital staff.",
+        "sources": 0
+      },
+      {
+        "state": "insurer approved",
+        "question": "What is the status of my insurance application?",
+        "intent": "APPLICATION",
+        "expected_facts": [
+          "approved",
+          "2700"
+        ],
+        "facts_present": true,
+        "contradiction": [],
+        "answer": "Your application for Evaluation Mutual (synthetic) F7CB8 - Evaluation Inpatient Scheme F7CB8 / Evaluation Gold Inpatient (policy version 1) is currently approved. Progress so far: draft (2026-12-05) \u2192 submitted (2026-12-05) \u2192 under review (2026-12-05) \u2192 approved (2026-12-05). The most recent eligibility check (2026-12-05) found you eligible. An eligibility check is a rule-based check by the hospit",
+        "sources": 0
+      },
+      {
+        "state": "insurer requested information",
+        "question": "What is the status of my application?",
+        "intent": "APPLICATION",
+        "expected_facts": [
+          "information",
+          "bill"
+        ],
+        "facts_present": true,
+        "contradiction": [],
+        "answer": "Your application for Evaluation Mutual (synthetic) F7CB8 - Evaluation Inpatient Scheme F7CB8 / Evaluation Gold Inpatient (policy version 1) is currently information required. Progress so far: draft (2026-12-05) \u2192 submitted (2026-12-05) \u2192 under review (2026-12-05) \u2192 information required (2026-12-05). The most recent eligibility check (2026-12-05) found you eligible. An eligibility check is a rule-b",
+        "sources": 0
+      },
+      {
+        "state": "insurer manual review",
+        "question": "Has the insurer decided on my claim?",
+        "intent": "APPLICATION",
+        "expected_facts": [
+          "manual review"
+        ],
+        "facts_present": true,
+        "contradiction": [],
+        "answer": "Your application for Evaluation Mutual (synthetic) F7CB8 - Evaluation Inpatient Scheme F7CB8 / Evaluation Gold Inpatient (policy version 1) is currently under review. Progress so far: draft (2026-12-05) \u2192 submitted (2026-12-05) \u2192 under review (2026-12-05). The most recent eligibility check (2026-12-05) found you eligible. An eligibility check is a rule-based check by the hospital system. It is not",
+        "sources": 0
+      },
+      {
+        "state": "insurer rejected",
+        "question": "Why was my claim rejected?",
+        "intent": "APPLICATION",
+        "expected_facts": [
+          "rejected",
+          "cosmetic"
+        ],
+        "facts_present": true,
+        "contradiction": [],
+        "answer": "Your application for Evaluation Mutual (synthetic) F7CB8 - Evaluation Inpatient Scheme F7CB8 / Evaluation Gold Inpatient (policy version 1) is currently rejected. Progress so far: draft (2026-12-05) \u2192 submitted (2026-12-05) \u2192 under review (2026-12-05) \u2192 rejected (2026-12-05). The most recent eligibility check (2026-12-05) found you eligible. An eligibility check is a rule-based check by the hospit",
+        "sources": 0
+      }
+    ]
+  }
+}

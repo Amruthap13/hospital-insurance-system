@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "test": "node --test tests/insurance.test.mjs tests/agents.test.mjs tests/insurer.test.mjs tests/discharge.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -15,6 +16,7 @@
     "react-router-dom": "7.1.1"
   },
   "devDependencies": {
+    "@types/node": "26.6.11",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
     "autoprefixer": "10.4.20",

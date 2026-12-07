@@ -12,9 +12,12 @@ class JsonFormatter(logging.Formatter):
             "logger": record.name,
             "message": record.getMessage(),
         }
+        for key in ("request_id", "method", "path", "status", "duration_ms", "environment", "job_id", "attempt"):
+            if key in record.__dict__:
+                payload[key] = record.__dict__[key]
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)
-        return json.dumps(payload)
+        return json.dumps(payload, default=str)
 
 
 def configure_logging(level: str) -> None:

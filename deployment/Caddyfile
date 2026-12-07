@@ -1,0 +1,8 @@
+# HTTPS reverse proxy in front of the frontend container (which serves the app and proxies /api).
+# SITE_ADDRESS is the public host name, e.g. carebridge.hospital.example: Caddy obtains and renews
+# a certificate for it automatically. For a local test, "localhost" uses Caddy's internal CA.
+{$SITE_ADDRESS} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	reverse_proxy frontend:80
+}

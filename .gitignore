@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 *.pem
 *.key
 *.crt
@@ -42,6 +43,9 @@ database/data/
 storage/uploads/
 storage/generated/
 storage/tmp/
+storage/insurance-documents/
+storage/medical-records/
+backend/storage/
 *.pdf
 *.png
 *.jpg

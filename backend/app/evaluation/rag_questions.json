@@ -1,0 +1,20 @@
+[
+  {
+    "id": "coverage-limit",
+    "question": "What coverage limit applies to this insurance package?",
+    "expected_supported": true,
+    "expected_terms": ["coverage limit", "package"]
+  },
+  {
+    "id": "waiting-period",
+    "question": "What waiting period and eligibility conditions apply?",
+    "expected_supported": true,
+    "expected_terms": ["waiting period", "eligibility"]
+  },
+  {
+    "id": "unsupported-astrology",
+    "question": "What horoscope should the patient follow next month?",
+    "expected_supported": false,
+    "expected_terms": []
+  }
+]

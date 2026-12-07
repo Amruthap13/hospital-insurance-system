@@ -1,0 +1,213 @@
+{
+  "generated_at": "2026-12-05T14:11:01.467203+00:00",
+  "sections": [
+    "documents"
+  ],
+  "models": {
+    "chat": "qwen2.5:7b",
+    "embedding": "nomic-embed-text",
+    "ocr": "Tesseract (pytesseract)",
+    "classification": "rule-based keywords",
+    "extraction": "rule-based regular expressions"
+  },
+  "documents": {
+    "dataset": {
+      "documents": 42,
+      "renderings": [
+        "pdf_text_layer",
+        "png_scan",
+        "png_degraded_scan"
+      ],
+      "samples": 126,
+      "document_types": [
+        "DIAGNOSTIC_REPORT",
+        "DISCHARGE_SUMMARY",
+        "HOSPITAL_BILL",
+        "IDENTITY_PROOF",
+        "INSURANCE_CARD",
+        "PRESCRIPTION"
+      ]
+    },
+    "ocr": {
+      "pdf_text_layer": {
+        "mean_character_error_rate": 0.0,
+        "worst_character_error_rate": 0.0,
+        "mean_word_recall": 1.0
+      },
+      "png_scan": {
+        "mean_character_error_rate": 0.0,
+        "worst_character_error_rate": 0.0,
+        "mean_word_recall": 1.0
+      },
+      "png_degraded_scan": {
+        "mean_character_error_rate": 0.0054,
+        "worst_character_error_rate": 0.0192,
+        "mean_word_recall": 0.9374
+      }
+    },
+    "classification": {
+      "accuracy_by_rendering": {
+        "pdf_text_layer": 1.0,
+        "png_scan": 1.0,
+        "png_degraded_scan": 1.0
+      },
+      "overall_accuracy": 1.0,
+      "confusions": {}
+    },
+    "extraction": {
+      "fields": {
+        "bill_amount": {
+          "expected": 18,
+          "correct": 18,
+          "wrong": 0,
+          "missing": 0,
+          "exact_match_rate": 1.0
+        },
+        "document_date": {
+          "expected": 90,
+          "correct": 90,
+          "wrong": 0,
+          "missing": 0,
+          "exact_match_rate": 1.0
+        },
+        "hospital_name": {
+          "expected": 36,
+          "correct": 36,
+          "wrong": 0,
+          "missing": 0,
+          "exact_match_rate": 1.0
+        },
+        "patient_name": {
+          "expected": 126,
+          "correct": 90,
+          "wrong": 36,
+          "missing": 0,
+          "exact_match_rate": 0.7143
+        },
+        "policy_number": {
+          "expected": 36,
+          "correct": 36,
+          "wrong": 0,
+          "missing": 0,
+          "exact_match_rate": 1.0
+        },
+        "provider_name": {
+          "expected": 18,
+          "correct": 17,
+          "wrong": 1,
+          "missing": 0,
+          "exact_match_rate": 0.9444
+        }
+      },
+      "overall_exact_match_rate": 0.8858,
+      "hallucinated_bill_amounts": 0,
+      "wrong_value_examples": [
+        {
+          "document": "hospital_bill",
+          "rendering": "pdf_text_layer",
+          "field": "patient_name",
+          "expected": "Asha Rao",
+          "extracted": "CareBridge General Hospital"
+        },
+        {
+          "document": "hospital_bill",
+          "rendering": "png_scan",
+          "field": "patient_name",
+          "expected": "Asha Rao",
+          "extracted": "CareBridge General Hospital"
+        },
+        {
+          "document": "hospital_bill",
+          "rendering": "png_degraded_scan",
+          "field": "patient_name",
+          "expected": "Asha Rao",
+          "extracted": "CareBridge General Hospital"
+        },
+        {
+          "document": "unreadable_bill",
+          "rendering": "pdf_text_layer",
+          "field": "patient_name",
+          "expected": "Asha Rao",
+          "extracted": "CareBridge General Hospital"
+        },
+        {
+          "document": "unreadable_bill",
+          "rendering": "png_scan",
+          "field": "patient_name",
+          "expected": "Asha Rao",
+          "extracted": "CareBridge General Hospital"
+        },
+        {
+          "document": "unreadable_bill",
+          "rendering": "png_degraded_scan",
+          "field": "patient_name",
+          "expected": "Asha Rao",
+          "extracted": "CareBridge General Hospital"
+        },
+        {
+          "document": "hospital_bill",
+          "rendering": "pdf_text_layer",
+          "field": "patient_name",
+          "expected": "Daniel Okafor",
+          "extracted": "CareBridge General Hospital"
+        },
+        {
+          "document": "hospital_bill",
+          "rendering": "png_scan",
+          "field": "patient_name",
+          "expected": "Daniel Okafor",
+          "extracted": "CareBridge General Hospital"
+        },
+        {
+          "document": "hospital_bill",
+          "rendering": "png_degraded_scan",
+          "field": "patient_name",
+          "expected": "Daniel Okafor",
+          "extracted": "CareBridge General Hospital"
+        },
+        {
+          "document": "unreadable_bill",
+          "rendering": "pdf_text_layer",
+          "field": "patient_name",
+          "expected": "Daniel Okafor",
+          "extracted": "CareBridge General Hospital"
+        },
+        {
+          "document": "unreadable_bill",
+          "rendering": "png_scan",
+          "field": "patient_name",
+          "expected": "Daniel Okafor",
+          "extracted": "CareBridge General Hospital"
+        },
+        {
+          "document": "unreadable_bill",
+          "rendering": "png_degraded_scan",
+          "field": "patient_name",
+          "expected": "Daniel Okafor",
+          "extracted": "CareBridge General Hospital"
+        }
+      ]
+    },
+    "varied_wording": {
+      "samples": 36,
+      "classification_accuracy": 0.0,
+      "confusions": {
+        "IDENTITY_PROOF -> UNKNOWN": 6,
+        "HOSPITAL_BILL -> UNKNOWN": 6,
+        "INSURANCE_CARD -> UNKNOWN": 6,
+        "DIAGNOSTIC_REPORT -> UNKNOWN": 6,
+        "PRESCRIPTION -> UNKNOWN": 6,
+        "DISCHARGE_SUMMARY -> UNKNOWN": 6
+      },
+      "extraction": {
+        "bill_amount": {
+          "missing": 6
+        },
+        "document_date": {
+          "correct": 30
+        }
+      }
+    },
+    "seconds": 61.5
+  }
+}

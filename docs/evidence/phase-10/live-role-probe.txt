@@ -1,0 +1,18 @@
+PASS 200 admin lists patients
+PASS 403 admin cannot write clinical notes (doctor-only)
+PASS 200 assigned doctor reads patient
+PASS 403 unassigned doctor cannot read patient
+PASS 403 unassigned doctor cannot add treatment
+PASS 403 doctor cannot list all patients (admin)
+PASS 403 doctor cannot configure insurer
+PASS 403 doctor cannot run workflow agent
+PASS 200 patient reads own profile
+PASS 403 patient cannot read another patient's profile
+PASS 403 patient cannot read another patient's document
+PASS 403 patient cannot download another patient's document
+PASS 403 doctor cannot review documents (admin)
+PASS 403 patient cannot submit to insurer
+PASS 403 patient cannot use admin discharge
+PASS 200 fresh session works
+PASS 401 expired session refused
+17/17 passed

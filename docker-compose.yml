@@ -1,4 +1,13 @@
+# Local development stack (hot reload, published ports). For production use docker-compose.prod.yml;
+# see docs/deployment-guide.md.
 services:
+  ollama:
+    image: ollama/ollama:0.5.7
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+
   db:
     image: pgvector/pgvector:pg16
     environment:
@@ -6,7 +15,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-health_app}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-local-password}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -18,6 +27,11 @@ services:
   backend:
     build:
       context: ./backend
+    # Development only: run as root so the bind-mounted source and ./storage stay writable on any host.
+    # The production deployment (docker-compose.prod.yml) runs the image's unprivileged user.
+    user: root
+    env_file:
+      - ./.env
     environment:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -25,6 +39,8 @@ services:
       API_PORT: 8000
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-health_app}:${POSTGRES_PASSWORD:-change-this-local-password}@db:5432/${POSTGRES_DB:-health_insurance}
       BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-http://localhost:5173}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      ACTIVATION_TOKEN_EXPIRE_HOURS: ${ACTIVATION_TOKEN_EXPIRE_HOURS:-24}
     ports:
       - "8000:8000"
     depends_on:
@@ -35,11 +51,30 @@ services:
       - ./storage:/app/storage
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
+  document-worker:
+    build:
+      context: ./backend
+    user: root
+    env_file:
+      - ./.env
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-health_app}:${POSTGRES_PASSWORD:-change-this-local-password}@db:5432/${POSTGRES_DB:-health_insurance}
+      STORAGE_DIR: /app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - ./storage:/app/storage
+    command: python -m app.services.document_worker
+
   frontend:
     build:
       context: ./frontend
     environment:
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+      VITE_DEV_API_PROXY_TARGET: http://backend:8000
     ports:
       - "5173:5173"
     depends_on:
@@ -52,3 +87,4 @@ services:
 volumes:
   postgres-data:
   frontend-node-modules:
+  ollama-data:
