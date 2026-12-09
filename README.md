@@ -4,6 +4,9 @@ A hospital and health-insurance management system with local AI assistance. All 
 
 - **Foundation**: React/TypeScript frontend, FastAPI backend, PostgreSQL + pgvector, Alembic migrations, Docker Compose.
 - **Authentication**: JWT bearer tokens with server-side sessions, account activation and role-based access (`ADMIN`, `DOCTOR`, `PATIENT`).
+- **Public hospital portal**: a responsive, login-free public overview and separate staff and patient sign-in paths. Patients sign in with their hospital-issued medical record number and password; staff use their provisioned email and password.
+- **Live hospital overview**: the administrator dashboard reads current patient, insurance, document-review and discharge-queue totals from the database.
+- **Audit review**: administrators can search recent audit events in the protected portal.
 - **Hospital management**: patients, doctors, departments, assignments, admissions, treatments and treatment status history.
 - **Insurance configuration**: providers, schemes, packages, effective-dated policy versions, document requirements, applications with status history, and deterministic eligibility checks.
 - **Document processing**: validated uploads, a durable PostgreSQL job queue and worker for OCR, classification and extraction with bounded retry, and human review.
@@ -99,7 +102,7 @@ Create the first administrator (the password is read from `ADMIN_PASSWORD` or pr
 docker compose exec backend python -m app.manage create-admin --email admin@hospital.example --first-name Ada --last-name Admin
 ```
 
-Then sign in at http://localhost:5173. Administrators register doctors and patients in the portal, which shows each person a one-time activation link.
+Open http://localhost:5173 for the public hospital overview. Use **Login** to choose Hospital Faculty / Admin (provisioned staff email) or Patient (hospital-issued Patient ID). Administrators register patients; the backend generates a unique Patient ID and displays it with the one-time activation link. For patient account recovery, contact hospital support; an administrator can issue a fresh single-use reset link after verifying identity. No email/SMS recovery service is configured.
 
 ## Stop services
 

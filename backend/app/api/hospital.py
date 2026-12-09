@@ -8,7 +8,7 @@ from pathlib import Path
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -16,7 +16,7 @@ from app.audit import record_audit
 from app.auth import create_activation_token, hash_password, require_roles, revoke_user_sessions
 from app.core.config import get_settings
 from app.db.models import (
-    Admission, AdmissionStatus, Department, Doctor, DoctorPatientAssignment, Document,
+    Admission, AdmissionStatus, ApplicationStatus, AuditLog, Department, Doctor, DoctorPatientAssignment, Document, InsuranceApplication,
     DocumentStatus, Discharge, DischargeStatus, Notification, Patient, Treatment,
     TreatmentStatus, TreatmentStatusHistory, User, UserRole,
 )
@@ -32,6 +32,64 @@ from app.schemas import (
 )
 
 router = APIRouter(tags=["hospital management"])
+
+
+@router.get("/admin/dashboard")
+def admin_dashboard(db: Session = Depends(get_db), _: User = Depends(require_roles(UserRole.ADMIN))) -> dict:
+    """Live operational totals and a small, authorized list for the administrator dashboard."""
+    total_patients = db.scalar(select(func.count(Patient.id))) or 0
+    active_patients = db.scalar(select(func.count(func.distinct(Admission.patient_id))).where(
+        Admission.status == AdmissionStatus.ADMITTED
+    )) or 0
+    pending_approvals = db.scalar(select(func.count(InsuranceApplication.id)).where(
+        InsuranceApplication.status.in_([ApplicationStatus.SUBMITTED, ApplicationStatus.UNDER_REVIEW])
+    )) or 0
+    pending_documents = db.scalar(select(func.count(Document.id)).where(
+        Document.status.in_([DocumentStatus.PROCESSED, DocumentStatus.PROCESSING_FAILED])
+    )) or 0
+    from app.services.discharge import discharge_queue
+    queue = discharge_queue(db)
+    ready_for_discharge = len({item["patient_id"] for item in queue if item["clinically_ready"]})
+    recent = db.scalars(select(Patient).join(Patient.user).order_by(User.created_at.desc()).limit(5)).all()
+    return {
+        "total_patients": total_patients,
+        "active_patients": active_patients,
+        "pending_insurance_approvals": pending_approvals,
+        "documents_awaiting_verification": pending_documents,
+        "patients_awaiting_discharge": ready_for_discharge,
+        "recent_patients": [{
+            "patient_id": item.id,
+            "medical_record_number": item.medical_record_number,
+            "first_name": item.user.first_name,
+            "last_name": item.user.last_name,
+            "registered_at": item.user.created_at,
+        } for item in recent],
+    }
+
+
+@router.get("/admin/audit-logs")
+def admin_audit_logs(
+    limit: int = Query(default=100, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    action: str | None = Query(default=None, max_length=100),
+    db: Session = Depends(get_db),
+    _: User = Depends(require_roles(UserRole.ADMIN)),
+) -> list[dict]:
+    query = select(AuditLog).order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+    if action:
+        query = query.where(AuditLog.action == action.strip())
+    records = db.scalars(query.offset(offset).limit(limit)).all()
+    return [{
+        "id": item.id,
+        "actor_user_id": item.actor_user_id,
+        "actor_name": f"{item.actor.first_name} {item.actor.last_name}" if item.actor else "System",
+        "action": item.action,
+        "entity_type": item.entity_type,
+        "entity_id": item.entity_id,
+        "details": item.details,
+        "ip_address": item.ip_address,
+        "created_at": item.created_at,
+    } for item in records]
 
 
 def _name(user: User | None) -> str | None:

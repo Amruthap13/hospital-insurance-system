@@ -6,13 +6,13 @@ All routes use the `/api/v1` prefix. Access tokens are signed JWT bearer tokens 
 
 | Method | Endpoint | Authorization | Behavior |
 | --- | --- | --- | --- |
-| `POST` | `/auth/login` | Public | Accepts email and password. Returns a bearer access token for an active account. Invalid credentials return `401`; inactive accounts return `403`. After repeated failures it returns `429` with `Retry-After` (see below). |
+| `POST` | `/auth/login` | Public | Accepts staff email/password or patient ID/password, with an optional `portal` discriminator (`STAFF` or `PATIENT`). Returns a bearer token only when credentials and selected portal role match. The patient ID is the hospital-issued `medical_record_number`; it is resolved on the server and never grants access to another patient. Invalid credentials or portal mismatch return a generic `401`; inactive accounts return `403`. After repeated failures it returns `429` with `Retry-After` (see below). |
 | `POST` | `/auth/logout` | Bearer token | Revokes the current token. |
 | `GET` | `/auth/me` | Bearer token | Returns the authenticated user identity and role. |
 | `POST` | `/auth/password` | Bearer token | Changes the current password after verifying the existing password and revokes all existing sessions, including the current one. |
 | `POST` | `/auth/activate` | Public, one-time token | Activates a staff-created patient or doctor account and sets its password (at least 8 characters). The token works once and expires after `ACTIVATION_TOKEN_EXPIRE_HOURS`. Existing sessions of the account are revoked, so a reissued link also serves as an administrator-initiated password reset. |
 | `POST` | `/admin/patients/{id}/activation-token`, `/admin/doctors/{id}/activation-token` | `ADMIN` | Issues a fresh one-time activation token and invalidates the previous one. |
-| `POST` | `/patients` | `ADMIN` | Creates an inactive patient account and profile. The one-time activation token is returned once for delivery through an approved staff workflow. Patients cannot self-register. |
+| `POST` | `/patients` | `ADMIN` | Creates an inactive patient account and profile. If no legacy medical record number is provided, the backend generates a unique Patient ID and returns it with the profile. The one-time activation token is returned once for delivery through an approved staff workflow. Patients cannot self-register. |
 | `GET` | `/patients/me` | `PATIENT` | Returns only the authenticated patient’s profile. |
 | `GET` | `/patients/{patient_id}` | `ADMIN`, assigned `DOCTOR` | Returns an authorized patient profile. Doctors are limited to active doctor-patient assignments. |
 
@@ -40,3 +40,5 @@ A session ends when its token expires (`ACCESS_TOKEN_EXPIRE_MINUTES`) and is rev
 ## Activation in the portal
 
 The admin portal shows the activation link (`/activate#token=...`) once, with a copy button, after registering a patient or doctor and after **New activation link**. The token is in the URL fragment, which browsers do not send to the server; the activation page removes it from the address bar after use.
+
+Patient recovery is administrator-assisted: an administrator verifies the patient's identity through the hospital's established process, then issues a new one-time activation link. There is no configured email/SMS delivery service, so the public `/forgot-password` page provides support instructions and never returns a token or confirms that an ID exists.

@@ -18,7 +18,7 @@ from app.auth import (
     verify_password,
 )
 from app.core.config import get_settings
-from app.db.models import AuditLog, User
+from app.db.models import AuditLog, Patient, User, UserRole
 from app.db.session import get_db
 from app.audit import record_audit
 from app.schemas import ActivationRequest, LoginRequest, PasswordChangeRequest, TokenResponse, UserResponse
@@ -46,7 +46,10 @@ def _throttled(db: Session, user: User | None, ip_address: str | None) -> bool:
 
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)) -> TokenResponse:
-    user = db.scalar(select(User).where(User.email == payload.email.lower()))
+    if payload.patient_id is not None:
+        user = db.scalar(select(User).join(Patient).where(Patient.medical_record_number == payload.patient_id.strip()))
+    else:
+        user = db.scalar(select(User).where(User.email == str(payload.email).lower()))
     ip_address = request.client.host if request.client else None
     if _throttled(db, user, ip_address):
         # Checked before the password, so a locked account cannot be probed. Not counted as a failure.
@@ -56,10 +59,13 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=f"Too many failed sign-in attempts. Try again in {minutes} minutes.",
                             headers={"Retry-After": str(minutes * 60)})
     password_ok = verify_password(payload.password, user.password_hash if user else _DUMMY_PASSWORD_HASH)
-    if user is None or not password_ok:
+    role_matches_portal = user is None or payload.portal is None or (
+        payload.portal == "PATIENT" and user.role == UserRole.PATIENT
+    ) or (payload.portal == "STAFF" and user.role in {UserRole.ADMIN, UserRole.DOCTOR})
+    if user is None or not password_ok or not role_matches_portal:
         record_audit(db, action="login_failed", entity_type="User", entity_id=user.id if user else None, actor_user_id=user.id if user else None, details={"reason": "invalid_credentials"}, ip_address=ip_address)
         db.commit()
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     if not user.is_active:
         record_audit(db, action="login_failed", entity_type="User", entity_id=user.id, actor_user_id=user.id, details={"reason": "inactive_account"}, ip_address=request.client.host if request.client else None)
         db.commit()

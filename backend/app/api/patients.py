@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -20,6 +22,15 @@ def create_patient(
 ) -> PatientCreateResponse:
     import secrets
 
+    medical_record_number = (payload.medical_record_number or "").strip()
+    if not medical_record_number:
+        # The public registration workflow never chooses its own identifier. A unique
+        # database constraint remains the final collision guard if concurrent requests race.
+        while True:
+            medical_record_number = f"HSP-{datetime.now().year}-{secrets.token_hex(6).upper()}"
+            if db.scalar(select(Patient.id).where(Patient.medical_record_number == medical_record_number)) is None:
+                break
+
     user = User(
         email=payload.email.lower(),
         password_hash=hash_password(secrets.token_urlsafe(32)),
@@ -31,7 +42,7 @@ def create_patient(
     activation_token = create_activation_token(user)
     patient = Patient(
         user=user,
-        medical_record_number=payload.medical_record_number,
+        medical_record_number=medical_record_number,
         date_of_birth=payload.date_of_birth,
         phone=payload.phone,
         address=payload.address,

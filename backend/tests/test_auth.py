@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import jwt
 
 from app.auth import hash_password, issue_access_token
-from app.db.models import AuditLog, Doctor, DoctorPatientAssignment, Patient, User, UserRole
+from app.db.models import Admission, AuditLog, Doctor, DoctorPatientAssignment, Patient, User, UserRole
 from app.core.config import get_settings
 
 
@@ -30,6 +30,82 @@ def test_successful_login(client):
     generator.close()
     assert response.status_code == 200
     assert response.json()["token_type"] == "bearer"
+
+
+def test_patient_can_sign_in_with_hospital_patient_id(client):
+    db, user, generator = create_user(client, "patient-login@example.com", UserRole.PATIENT)
+    db.add(Patient(user_id=user.id, medical_record_number="HSP-20481", date_of_birth=date(1990, 1, 1)))
+    db.commit()
+    response = client.post("/api/v1/auth/login", json={"patient_id": "HSP-20481", "password": "correct-password", "portal": "PATIENT"})
+    generator.close()
+    assert response.status_code == 200
+    assert response.json()["user"]["role"] == "PATIENT"
+
+
+def test_staff_registration_generates_patient_id_and_patient_can_use_it(client):
+    db, admin, generator = create_user(client, "patient-id-admin@example.com", UserRole.ADMIN)
+    created = client.post("/api/v1/patients", json={
+        "email": "generated-patient@example.com",
+        "first_name": "Generated",
+        "last_name": "Patient",
+        "date_of_birth": "1990-01-01",
+    }, headers=auth_header(client, db, admin))
+    assert created.status_code == 201
+    patient_id = created.json()["medical_record_number"]
+    assert patient_id.startswith("HSP-")
+    assert client.post("/api/v1/auth/activate", json={"token": created.json()["activation_token"], "password": "new-password"}).status_code == 200
+    login = client.post("/api/v1/auth/login", json={"patient_id": patient_id, "password": "new-password", "portal": "PATIENT"})
+    generator.close()
+    assert login.status_code == 200
+    assert login.json()["user"]["role"] == "PATIENT"
+
+
+def test_portal_login_type_is_enforced_server_side(client):
+    db, patient, generator = create_user(client, "patient-role@example.com", UserRole.PATIENT)
+    db.add(Patient(user_id=patient.id, medical_record_number="HSP-20482", date_of_birth=date(1990, 1, 1)))
+    db.commit()
+    response = client.post("/api/v1/auth/login", json={"email": patient.email, "password": "correct-password", "portal": "STAFF"})
+    generator.close()
+    assert response.status_code == 401
+
+
+def test_admin_dashboard_is_live_and_admin_only(client):
+    db, admin, generator = create_user(client, "dashboard-admin@example.com", UserRole.ADMIN)
+    patient_user = User(email="dashboard-patient@example.com", password_hash=hash_password("correct-password"), role=UserRole.PATIENT, first_name="Recent", last_name="Patient", is_active=True)
+    patient = Patient(user=patient_user, medical_record_number="HSP-20483", date_of_birth=date(1990, 1, 1))
+    db.add(patient)
+    db.commit()
+    db.add(Admission(patient_id=patient.id, reason="Dashboard test admission"))
+    db.commit()
+    headers = auth_header(client, db, admin)
+    response = client.get("/api/v1/admin/dashboard", headers=headers)
+    generator.close()
+    assert response.status_code == 200
+    assert response.json()["total_patients"] == 1
+    assert response.json()["active_patients"] == 1
+    assert response.json()["patients_awaiting_discharge"] == 0
+    assert response.json()["recent_patients"][0]["medical_record_number"] == "HSP-20483"
+    assert client.get("/api/v1/admin/dashboard").status_code == 401
+    patient_token, _ = issue_access_token(db, patient_user)
+    assert client.get("/api/v1/admin/dashboard", headers={"Authorization": f"Bearer {patient_token}"}).status_code == 403
+
+
+def test_audit_log_review_is_admin_only_and_filterable(client):
+    db, admin, generator = create_user(client, "audit-viewer@example.com", UserRole.ADMIN)
+    db.add(AuditLog(actor_user_id=admin.id, action="patient_registered", entity_type="Patient", details={"source": "test"}))
+    db.commit()
+    admin_headers = auth_header(client, db, admin)
+    response = client.get("/api/v1/admin/audit-logs?action=patient_registered", headers=admin_headers)
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["action"] == "patient_registered"
+    assert client.get("/api/v1/admin/audit-logs").status_code == 401
+    patient_user = User(email="audit-patient@example.com", password_hash=hash_password("correct-password"), role=UserRole.PATIENT, first_name="Audit", last_name="Patient", is_active=True)
+    db.add(patient_user)
+    db.commit()
+    patient_token, _ = issue_access_token(db, patient_user)
+    generator.close()
+    assert client.get("/api/v1/admin/audit-logs", headers={"Authorization": f"Bearer {patient_token}"}).status_code == 403
 
 
 def test_invalid_password(client):

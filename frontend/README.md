@@ -4,10 +4,15 @@ Phase 3 provides the role-based React/TypeScript/Tailwind frontend portals for t
 
 ## Implemented
 
-- Shared login screen using the backend `POST /api/v1/auth/login` endpoint.
+- Public hospital landing page at `/` with login navigation and generic service, insurance-support, patient-support, and privacy information.
+- Role-choice sign-in for Hospital Faculty / Admin (provisioned staff email) and Patient (hospital-issued Patient ID), using backend `POST /api/v1/auth/login`.
+- Patient recovery guidance at `/forgot-password`; reset links remain single-use administrator-issued activation links until the hospital configures a verified delivery channel.
+- Administrator dashboard with live registered/active patient, pending approval, document review and discharge queue totals from `/api/v1/admin/dashboard`, plus recently registered patients.
+- Administrator-only audit log page with action filtering, backed by `/api/v1/admin/audit-logs`.
 - Role-based redirects for `PATIENT`, `DOCTOR`, and `ADMIN` users.
 - Protected React Router routes with separate navigation shells for each role.
 - Patient dashboard, profile, insurance, documents, application tracking, notifications, and care assistant routes.
+- Patient overview loads the signed-in patient’s own profile, admissions, assigned doctor, treatment, insurance, documents, discharge progress, and notifications through `/me` or session-scoped APIs.
 - Doctor dashboard, assigned patients, patient details, medical records, treatment management, and discharge routes.
 - Admin dashboard and management routes for patients, doctors, departments, admissions, insurance, documents, applications, discharges, reports, and users.
 - Patient profile loaded from `GET /api/v1/patients/me`.
@@ -31,7 +36,7 @@ Frontend route guards improve navigation and user experience but are not the sec
 
 ## Current backend integration scope
 
-The hospital-management backend APIs are implemented in [hospital.py](../backend/app/api/hospital.py), Phase 4 insurance APIs in [insurance.py](../backend/app/api/insurance.py), and Phase 5 document APIs in [documents.py](../backend/app/api/documents.py). Insurance approval automation, reporting, general user management, and discharge management remain outside this module. No fabricated patient, insurance, doctor, admission, treatment, or notification records are displayed.
+The hospital-management backend APIs are implemented in [hospital.py](../backend/app/api/hospital.py), Phase 4 insurance APIs in [insurance.py](../backend/app/api/insurance.py), and Phase 5 document APIs in [documents.py](../backend/app/api/documents.py). No fabricated patient, insurance, doctor, admission, treatment, or notification records are displayed.
 
 ## Validation
 

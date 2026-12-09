@@ -4,6 +4,8 @@ All routes below are under `/api/v1` and require a valid bearer token unless not
 
 ## Administration
 
+- `GET /admin/dashboard` â€” administrator-only live patient totals, pending insurance/document/discharge queue counts and the five most recently registered patients.
+- `GET /admin/audit-logs?limit=&offset=&action=` â€” administrator-only, read-only, paginated audit events; action is an exact optional filter.
 - `GET /admin/patients?search=&is_active=` — search/filter patients.
 - `PATCH /admin/patients/{patient_id}` — edit patient profile fields.
 - `PATCH /admin/patients/{patient_id}/account` — activate/deactivate the patient account. Deactivation revokes every open session of that account immediately (Phase 10).

@@ -1,7 +1,9 @@
 from datetime import date, datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from app.db.models import (
     AdmissionStatus, ApplicationStatus, ApprovalStatus, ClinicalNoteType, DocumentStatus,
@@ -10,8 +12,20 @@ from app.db.models import (
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: EmailStr | None = None
+    patient_id: str | None = Field(default=None, min_length=1, max_length=50)
     password: str = Field(min_length=8, max_length=128)
+    portal: Literal["STAFF", "PATIENT"] | None = None
+
+    @model_validator(mode="after")
+    def exactly_one_login_identifier(self) -> "LoginRequest":
+        if (self.email is None) == (self.patient_id is None):
+            raise ValueError("Provide either an email address or patient ID")
+        if self.portal == "PATIENT" and self.patient_id is None:
+            raise ValueError("Patient sign-in requires a patient ID")
+        if self.portal == "STAFF" and self.email is None:
+            raise ValueError("Staff sign-in requires an email address")
+        return self
 
 
 class TokenResponse(BaseModel):
@@ -46,7 +60,7 @@ class PatientCreateRequest(BaseModel):
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
     date_of_birth: date
-    medical_record_number: str = Field(min_length=1, max_length=50)
+    medical_record_number: str | None = Field(default=None, min_length=1, max_length=50)
     phone: str | None = Field(default=None, max_length=30)
     address: str | None = None
 
